@@ -1,47 +1,102 @@
-// problem : https://leetcode.com/problems/product-of-the-last-k-numbers/description/
-// submission : https://leetcode.com/problems/product-of-the-last-k-numbers/submissions/1543111705
-// solution post : https://leetcode.com/problems/product-of-the-last-k-numbers/solutions/6422705/
-//     c-modern-readable-code-beats-100-runtime-5u2n
+// problem : https://leetcode.com/problems/product-of-the-last-k-numbers/description
+// submission : https://leetcode.com/problems/product-of-the-last-k-numbers/submissions/2202001966
+// solution post : https://leetcode.com/problems/product-of-the-last-k-numbers/solutions/8622516/
+//    simplanation-simple-explanation-by-cyber-7yj8
 
-// #include <array>
+// Approach : Running Prefix Products with Zero-Reset
+// Runtime : 82 ms, beats 69.45 %
 
-namespace  Constants {
-    auto constexpr maxSize{static_cast<size_t>(4 * 10e4 + 1)};
-}
+// Complexity analysis
+// let 'n' be the total number of all operations performed
+// 'm' - number of add operations performed  
+// Time :  O(n)
+//    add operation : O(1) 
+//    query operation: O(1)
+//    overall : O(n)
+// Space : O(m)
 
-// let 'n' be a number of calls to 'add' method
-// time complexity O(n)
-// space complexity O(1), a constant value equals (4 * 10e4 + 1)
-// runtime 4 ms, beats 99.74 %
-class ProductOfNumbers {
+// import std;
+
+#define NDEBUG
+
+// #include <iterator>
+// #include <ios>
+// #include <iostream>
+// #include <ranges>
+// #include <vector>
+
+#include <cassert>
+// #include <cstddef>
+
+namespace rs = std::ranges;
+namespace vs = std::views;
+
+using std::size_t;
+
+namespace {
+
+constexpr auto kMinNum{0};
+constexpr auto kMaxNum{100};
+constexpr auto kMaxLen{4 * 10'000};
+constexpr auto kMinProdLen{0};
+constexpr auto kMaxProdLen{4 * 10'000};
+constexpr auto kSentinelSz{1uz};
+constexpr auto kSentinelVal{1};
+
+// Optimize standard I/O stream operations performance.
+[[maybe_unused]]
+auto const fastIOInit{
+    [] {
+        std::ios_base::sync_with_stdio(false);
+        std::cin.tie(nullptr);
+        return 0;
+    } ()
+};
+
+} // namespace
+
+class ProductOfNumbers final {
 public:
-    void add(int const num) {
-        if(num == 0) {
-            size = 0;
-        } else {
-            prefixProducts.at(size + 1) = prefixProducts.at(size) * num;
-            ++size;
+    auto add(int const num_) -> void {
+        assert(kMinNum <= num_ && num_ <= kMaxNum);
+
+        // 1. Reset prefix history on zero; future products crossing it are zero.
+        if(num_ == 0) {
+            mPrefProd.resize(kSentinelSz);
+            return;
         }
+
+        assert(!mPrefProd.empty() && std::ssize(mPrefProd) <= kMaxLen);
+        
+        // 2. Extend running prefix product since the last zero.
+        mPrefProd.emplace_back(mPrefProd.back() * num_);
     }
-    int getProduct(int const windowLenght) const {
-        if(windowLenght > size) {
+    
+    [[nodiscard]]
+    auto getProduct(int const prodLen_) const -> int {
+        assert(kMinProdLen <= prodLen_ && prodLen_ <= kMaxProdLen);
+
+        auto const len{std::ssize(mPrefProd)};
+
+        // 1. Requested window crosses the last zero, so the product is zero.
+        if(prodLen_ >= len) {
             return 0;
         }
-        return prefixProducts.at(size) / prefixProducts.at(size - windowLenght);
+
+        assert(prodLen_ < len);
+
+        // 2. Divide full prefix product by prefix before the last k elements.
+        return mPrefProd.back() / mPrefProd.crbegin()[prodLen_];
     }
-    ProductOfNumbers():
-        size{0}
-    {
-        prefixProducts.at(size) = 1;
-    }
+
 private:
-    size_t size;
-    std::array<int, Constants::maxSize> prefixProducts;
+    // Prefix products since the last zero, seeded with multiplicative identity 1.
+    std::vector<int> mPrefProd{kSentinelVal};
 };
 
 /**
- * Your ProductOfNumbers object will be instantiated and called as such:
- * ProductOfNumbers* obj = new ProductOfNumbers();
- * obj->add(num);
- * int param_2 = obj->getProduct(k);
+- Your ProductOfNumbers object will be instantiated and called as such:
+- ProductOfNumbers* obj = new ProductOfNumbers();
+- obj->add(num);
+- int param_2 = obj->getProduct(k);
  */
